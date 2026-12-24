@@ -1,0 +1,42 @@
+# Python environments and bytecode
+.venv/
+.venv*/
+venv/
+env/
+__pycache__/
+*.py[cod]
+
+# Build and distributable artifacts
+/build/
+/dist/
+*.ts4script
+
+# Local game archives, extracted files, and reference copies
+*.zip
+*.package
+*.world
+*.save
+references/local-archives.txt
+
+# Decompiled EA/game code and local review outputs
+/decompile/outputs/
+/decompile/**/converted/
+/decompile/**/failures/
+
+# Local logs, diagnostics, caches, and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.cache
+.DS_Store
+Thumbs.db
+
+# Local secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+*.local
+
