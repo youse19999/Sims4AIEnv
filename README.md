@@ -11,7 +11,7 @@ Windows 用の Sims 4 Python 3.7 スクリプト mod 開発・静的デコンパ
 
 ## 開発
 
-ソースは `src/` に置きます。ビルドは CPython 3.7 を使って `.py` をコンパイルし、`Scripts/` 以下に `.pyc` として zip 形式の `.ts4script` にまとめます。
+ソースは `src/` に置きます。ビルドは CPython 3.7 を使って `.py` をコンパイルし、zip形式の `.ts4script` にまとめます。既定では `.pyc` のパスをソース相対で保ち、ルートエントリとサブパッケージを含めます。既存のローカル `.ts4script` 15個の読み取り比較では14個がルート `.pyc`、1個がルートエントリ＋サブパッケージでした。この比較だけでは全ゲーム版のロード規則は確定しません。
 
 ```powershell
 Set-Location '<project-folder>'
@@ -22,13 +22,38 @@ python .\tools\s4env.py build
 
 既定出力は `dist\SampleMod.ts4script` です。既存出力を上書きしません。別名にする場合は `python .\tools\s4env.py build --output .\dist\MyMod.ts4script` を使います。`src\sample_mod.py` はビルド確認用のサンプルで、ゲーム API の実装例ではありません。
 
-出力を確認できます:
+ビルド後のZIP配置とPython bytecode magicを確認できます:
 
 ```powershell
-python -c "import zipfile; z=zipfile.ZipFile('dist/SampleMod.ts4script'); print(z.namelist()); print(z.read('Scripts/sample_mod.pyc')[:4].hex())"
+python .\tools\s4env.py verify .\dist\SampleMod.ts4script
 ```
 
-自分で作った mod をゲームで使う場合だけ、完成した `.ts4script` をユーザーの Mods フォルダへ手動コピーしてください。パッケージ内の `Scripts/...pyc` を保ちます。ここでは配置やゲーム起動は行いません。`.ts4script` を実ゲームで使えるかは、対象ゲーム版・mod APIとの互換性をゲーム内で別途確認してください。
+`--layout scripts` を指定すると従来の `Scripts/` 配置を選べます。`--exclude` で特定の自作ソースを除外できます。Phase 1のv5は親の実ゲーム試験でロード、コマンド登録、Live Modeでの実行まで確認済みです。Phase 2のv6実ゲーム通信も親が確認済みです。v7のビルドと手動確認手順は [`docs/PHASE3_6_V7_HANDOFF.md`](docs/PHASE3_6_V7_HANDOFF.md)、記録は `docs/TEST_RESULTS.md` にあります。
+
+## 外部オーバーレイ開発
+
+外部アプリは既存Python 3.14.6とpywebview 6.2.1を使います。v10の履歴は [`docs/PHASE3_6_V10_HANDOFF.md`](docs/PHASE3_6_V10_HANDOFF.md)、v11 Phase 7–8 candidateのビルド/テスト/手動手順/rollbackは [`docs/PHASE7_8_V11_HANDOFF.md`](docs/PHASE7_8_V11_HANDOFF.md) にあります。WebView DOM反映診断は `S4_OVERLAY_RENDER_DIAGNOSTICS=1` のときだけ `%USERPROFILE%\sims4_overlay_render.log` に記録します。v9〜v11のWebView software renderログはSim表示を記録しました。最新実機記録は [`docs/V11_RUNTIME_VALIDATION_20261225.md`](docs/V11_RUNTIME_VALIDATION_20261225.md) にあります。外部パネル/HUDの目視確認は別途必要です。
+
+```powershell
+$env:S4_OVERLAY_TOKEN = '<same-local-session-token>'
+python -m external_app.main
+```
+
+`external_app/` は loopback TCP/NDJSONサーバーと枠なしWebViewパネルを用意します。`--hud` で透明・ゲーム追従HUDを選べます。v9で実ゲームの2秒周期更新と6種の欲求値変化を確認しました。v10では clock_speed pause検出、zone teardown時の空イベント、ロード後alarm再登録、2秒heartbeat、6秒stale表示を追加しました。v10/v11の実ゲーム遷移・世帯/Sim変更・再接続・終了は確認済みです。HUDの目視・クリック透過は未確認です。v11は明示許可制の空腹値操作のみを実装し、初期状態は読み取り専用です。実ゲームの値変更は未実施です。オフラインfixtureは次で実行します:
+
+```powershell
+.\.venv37\Scripts\python.exe -m unittest discover -s tests -p 'test_overlay*.py' -v
+```
+
+## 開発用Python IPC
+
+独立したlocalhost IPCは [`docs/TUNING_PATCH_LIBRARY_PHASE_D_IPC.md`](docs/TUNING_PATCH_LIBRARY_PHASE_D_IPC.md) を参照してください。外部CLIは `python .\\tools\\tuning_patch_ipc.py`、ゲーム側は明示的な `tuning_patch_library.ipc_start <token>` の後だけ `127.0.0.1:47632` に接続します。Phase 5 archiveは `dist\\TuningPatchLibrary-phase5-r1.ts4script`（manifestにSHA256）。IPCはゲームプロセス権限でPython `exec` を実行し、OS sandboxではありません。Phase D IPC通信とBuff 32943 `ui_sort_order` の一度限りの変更/復元は実機確認済みです。Phase 4/5 API自体のゲーム内試験は未実施です。APIは明示呼び出しで、実ゲーム許可対象はこの特定属性の整数値だけです。詳細はPhase 4/5 docsを参照してください。
+
+Tuning Patch Library host IPC の reconnect 修正メモは [`docs/TUNING_PATCH_LIBRARY_PHASE9-10.md`](docs/TUNING_PATCH_LIBRARY_PHASE9-10.md) にあります。ホストの各セッションは異なる request ID prefix を使い、ゲーム側の replay 防止を維持します。実機で見つかった reconnect 重複IDは修正済みで、40件の自動テストとゲーム再起動なしの対話CLI実機再接続・読み取りを確認しました。
+
+## Package Builder
+
+Python 3.7.5 から既存 S4Studio DLL を使う独立 .NET CLI を呼ぶ方法、実行例、R3 実機確認と制約は [`package_builder/README.md`](package_builder/README.md) を参照してください。JSON manifest で Buff XML、SimData、STBL を組み立てられます。bridge の試験記録は [`docs/PACKAGE_BUILDER_PYTHON_BRIDGE.md`](docs/PACKAGE_BUILDER_PYTHON_BRIDGE.md)、Phase 8 実機記録は [`docs/MERUMERU_BUFF_R3_RUNTIME.md`](docs/MERUMERU_BUFF_R3_RUNTIME.md) にあります。通常の出力先は既存 `dist/` manifest 設定で、既存ファイルを上書きせず、ゲーム Mods フォルダを出力先にしません。
 
 ## 静的デコンパイル
 
@@ -40,7 +65,7 @@ python .\tools\s4env.py decompile '<local-game-archive>\simulation.zip' -o .\dec
 
 変換結果は `converted\`、失敗ログは `failures\` に分かれます。ログの `EMPTY` は変換処理が成功して空文字列を返した項目、`FAIL` は例外またはヘッダー不一致です。最後に入力数・変換数・空出力数・失敗数を表示します。正常空をエラー扱いしません。出力はレビュー用テキストです。元ファイルは読み取りのみで、入力コードを import / eval / exec しません。標準ライブラリの `marshal` でコードオブジェクトを読み、decompilerへ渡す静的処理です。入力は信頼できるローカルアーカイブに限定してください。
 
-`.ts4script` のZIP形式と `Scripts/` 内の配置はローカル実ゲームでの互換性を証明していません。ゲーム内配置・起動・実動作は未検証です。
+`.ts4script` のZIP形式とモジュール配置はすべてのゲーム版との互換性を証明していません。v5の基本ロード、v6通信、v9の周期読み取りは実ゲーム確認済みです。v10/v11のzone遷移やv11の別世帯・同一世帯内のSim切替も実機確認済みです。
 
 ゲームアーカイブの場所は環境ごとに異なります。コマンドにはローカルのアーカイブパスを指定してください。ゲーム由来ソースはリポジトリへ複製せず、外部へ転送しません。
 
@@ -69,7 +94,7 @@ python .\tools\s4env.py decompile .\dist\MyMod.ts4script -o .\decompile\outputs\
 ```
 
 
-既存の `Sims 4 Python Script Workspace`、EA ゲームファイル、Mods フォルダ、実験ソースは変更していません。decompile 結果はローカルの `decompile\outputs\` に置いてください。`build/` は一時成果物用です。
+既存の `Sims 4 Python Script Workspace`、EA ゲームファイル、他のMODは変更していません。ユーザー承認の専用セーブ検証に限り、Mods内の本プロジェクトのテストアーカイブのみ入れ替えました。decompile 結果はローカルの `decompile\outputs\` に置いてください。`build/` は一時成果物用です。
 
 ## GitHub に共有する場合
 
@@ -92,3 +117,7 @@ git push -u origin main
 ```
 
 
+
+## 独立 Package Builder
+
+.NET CLI と Python bridge の使い方は [`package_builder/README.md`](package_builder/README.md)、CLI の検証範囲は [`docs/PACKAGE_BUILDER_STATUS.md`](docs/PACKAGE_BUILDER_STATUS.md)、Phase 9 bridge 試験は [`docs/PACKAGE_BUILDER_PYTHON_BRIDGE.md`](docs/PACKAGE_BUILDER_PYTHON_BRIDGE.md) を参照してください。R3 Buff の実機結果と限定事項は [`docs/MERUMERU_BUFF_R3_RUNTIME.md`](docs/MERUMERU_BUFF_R3_RUNTIME.md) に記録しています。S4Studio DLLは配布物へ複製しません。

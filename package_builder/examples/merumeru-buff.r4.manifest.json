@@ -1,0 +1,50 @@
+{
+  "output": "dist/MerumeruBuff.MoodWeight2.r4.package",
+  "resources": [
+    {
+      "kind": "xml",
+      "type": "0x6017E896",
+      "group": "0x00000000",
+      "instance": "0xD5FC314C681703A3",
+      "file": "merumeru-buff.r4.xml"
+    },
+    {
+      "kind": "simdata",
+      "group": "0x0017E8F6",
+      "instance": "0xD5FC314C681703A3",
+      "file": "merumeru-buff.r4.simdata.xml"
+    },
+    {
+      "kind": "stbl",
+      "group": "0x00000000",
+      "instance": "0x00E73E1810ED5B8F",
+      "locale": "ENG_US",
+      "entries": [
+        {
+          "key": "0x0595B5A9",
+          "value": "Merumeru Test Buff"
+        },
+        {
+          "key": "0x4209FD00",
+          "value": "A buff dynamically created through IPC."
+        }
+      ]
+    },
+    {
+      "kind": "stbl",
+      "group": "0x00000000",
+      "instance": "0x0CE73E1810ED5B8F",
+      "locale": "JPN_JP",
+      "entries": [
+        {
+          "key": "0x0595B5A9",
+          "value": "めるめるのテストバフ"
+        },
+        {
+          "key": "0x4209FD00",
+          "value": "IPCから動的に作成されたバフ"
+        }
+      ]
+    }
+  ]
+}

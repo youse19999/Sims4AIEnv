@@ -40,3 +40,7 @@ Thumbs.db
 !.env.example
 *.local
 
+
+# Package Builder local .NET build outputs
+/package_builder/bin/
+/package_builder/obj/

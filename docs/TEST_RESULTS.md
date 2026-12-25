@@ -1,0 +1,79 @@
+# Overlay test results
+
+## 2026-12-25 local work
+
+The initial v6 notes below were written before the parent's live run. Their v6-unverified statements are superseded by the parent-confirmed evidence recorded in the later section.
+
+- Compared 15 local, read-only `.ts4script` archives: 14 had root-level `.pyc` files; one had a root entry plus a nested package. This is evidence about local examples only, not a universal loader guarantee.
+- Built `dist/Sims4Overlay-load-test-v3.ts4script` using `.venv37` CPython 3.7.5 with `--exclude sample_mod.py`. The archive has 7 `.pyc` members, all under root/package paths, each validated against magic `420d0d0a`.
+- The dedicated `sims4_overlay.status` command only reports module status; it does not change game state.
+- Game installation, game restart, command execution, socket connectivity from the game, and any overlay interaction have not been tested.
+- `python -m unittest discover -s tests -p 'test_overlay_offline.py' -v`: 5 tests passed on external Python 3.14.6. Covers NDJSON round-trip/frame limit, authenticated local game-client/server ping-pong and disconnect, coalesced messages, invalid-token rejection, telemetry state shape, mock operation gate duplicate/stale-zone rejection, and zone-generation invalidation.
+- `python -m external_app.main --help`: CLI entry point imports and shows its options. The WebView window itself was not started.
+- No game-derived code was imported or executed. Existing Mods, game files, saves, and the source decompiler were not modified.
+
+## Phase 1 live confirmation and Phase 2-4 artifact (2026-12-25)
+
+- Parent-confirmed v5 SHA256: `272BE6416E2E569FDD2ED58C6433FEF62DDD893ABAA942FA11D4EEFE0E8F3186`. In the disposable new game's Live Mode, `sims4_overlay.status` executed and displayed `Sims4 overlay v5 loaded; command handler ran; external link is not started.` The log `%USERPROFILE%\sims4_overlay_load_test_v5.log` recorded module load at 18:11:29, command registration, and command execution at 18:17:26. No existing save was used.
+- New v6 artifact adds read-only `connect`, `ping`, `snapshot`, and `disconnect` game commands. It reuses the v1 loopback NDJSON transport and existing external panel. A user-created local JSON config supplies the same session token to the mod; it is never written to diagnostics.
+- Local self-authored checks: `tests/test_overlay_v6_import.py` now verifies import-time registration of all five v6 commands and idempotence; `tests/test_overlay_v6_snapshot.py` covers a fixture Sim, string ID, read-only fixture need value, and missing Sim. These do not execute EA/game code.
+- Not verified: v6 Sims 4 load, game socket access, real active Sim/mood/need values, live WebView updates, or stop/reconnect behavior in game. The fixture values are synthetic and are not presented as game observations.
+
+## Parent-confirmed v6 live run and v7 local work (2026-12-25)
+
+- Parent supplied a matching host-run GPT-6 Luna admission record before implementation. The environment used for this task was `G:\\funya\\Sad\\Sims4AIEnv`.
+- The parent confirmed v6 `command_registered` at 18:28:08; authenticated loopback connection at 18:45:25; ping/pong at 18:45:45/46; `active_sim_snapshot_received` at 18:45:54; forced server stop and connection loss at 18:46:27 while game UI/status remained usable; automatic reconnect at 18:46:59; ping/pong at 18:47:15; a second snapshot event at 18:47:23; and explicit disconnect at 18:47:31 with the TCP listener remaining up.
+- Evidence files: `%USERPROFILE%\\sims4_overlay_phase2_4.log`, `decompile/outputs/overlay-validation-20261225/v6-visible-panel.stdout.log`, and `decompile/outputs/overlay-validation-20261225/v6-reconnect-panel.stdout.log`. These confirm delivery of snapshot events only. No name, mood, need values, or rendered panel contents appear in the available logs; those values are not reconstructed.
+- v7 adds a game-thread alarm sampler after `sims4_overlay.connect`. It samples read-only identity/mood/available need values, emits a null-data `active_sim` event when no active Sim exists, invalidates generations on connection/reconnect, zone, household, active-Sim, and pause changes, and replays current state after reconnect. Disconnect and interpreter shutdown stop the tracker. The bounded network worker continues its reconnect loop without calling game APIs.
+- Local game diagnostics append only the snapshot fields sent to the local panel (bounded Sim ID/name/mood and up to 12 numeric need values) plus lifecycle transition identifiers. Token/config contents are never logged. The existing v6 log contains no retroactive field values.
+- The regular external panel is frameless. `--hud` opts in to transparent, topmost game-following mode. Controls expose follow, click-through/input mode, topmost, minimize/restore, and explicit position/size. The external process is separate and remains read-only.
+- Fixtures: `python -m unittest discover -s tests -p 'test_overlay*.py' -v` — **14 tests passed**. This includes the existing transport/state/lifecycle tests, snapshot fixtures, command diagnostics, reconnect replay, generation/no-active, HUD-style, and pywebview exposure-signature fixtures. `tests/test_overlay_v6_import.py` also passed as an import-registration smoke check.
+- Python 3.7.5 build: `.venv37\\Scripts\\python.exe tools\\s4env.py build --output dist\\Sims4Overlay-phase3-6-v7.ts4script --exclude sample_mod.py`. Archive verification found 9 `.pyc` members, all magic `420d0d0a`; the new v7 file is separate from v6.
+- v7 archive SHA256: `065C0D9917E7BB906CE0304B9E9C888EF58F3D2A0AD840652D9E1948812A7E55`. Per-member SHA256 and magic are listed in [`V7_ARCHIVE_MANIFEST.txt`](V7_ARCHIVE_MANIFEST.txt). The preserved v6 archive SHA256 remains `977E5CBB40BDFAE333EDD50EEB2BB02039821C45CB3947FA5D5311FE3A75C99A`.
+- `pywebview` 6.2.1 is already installed. No dependency was installed. `python -m external_app.main --help` describes `--hud`; no panel was launched or operated during this task.
+- No Sims 4 game was started, no Mods/saves were touched, and no EA-derived code was imported or executed. Live v7 load, alarm scheduling, actual API field availability, phase 4 rendering, HUD visual/input behavior, and pause/zone/household/shutdown transitions in the game remain unverified.
+
+## v7 launch and manual game-check procedure
+
+1. Keep the existing v6 artifact as a rollback copy. Build the v7 archive above and manually place that distinct filename in the test game's Mods folder only when ready to run the next test; restart is required for a script archive change. This task did not perform this step.
+2. In the project directory, activate the existing Python 3.14 environment and run `python -m external_app.main --host 127.0.0.1 --port 47631`. For HUD mode, add `--hud`. The HUD flag is opt-in; normal mode stays frameless without transparency.
+3. In Live Mode, run `sims4_overlay.connect`; v7 starts its recurring game-thread sampler. Run `sims4_overlay.status`, `sims4_overlay.ping`, and `sims4_overlay.snapshot` if a manual immediate snapshot is wanted. `sims4_overlay.disconnect` stops the sampler and client. The log is `%USERPROFILE%\\sims4_overlay_phase2_4.log` and must not contain the session token.
+4. Check the active Sim, switch active Sims/households/zones, pause/unpause, enter a state with no active Sim, stop/restart the local server, and disconnect. Confirm updates, no-active clearing, reconnect generation behavior, and no game stall. These steps need fresh in-game observation; the fixture suite does not substitute for it.
+5. In HUD mode, inspect transparency, follow placement, pointer pass-through and interactive switching, keyboard/foreground behavior, move/resize, topmost, minimize/restore, and the disconnected display. These have not been visually checked against the game window.
+
+## Parent-confirmed v7 live result and v8 candidate (2026-12-25)
+
+- Parent's real-game log shows `module_loaded v7` and `command_registered v7` at 19:07:24. At 19:10:39 `connect_requested` was followed by `tracking_start_error TypeError`; the external panel log confirms authenticated peer and active-Sim snapshot receipt. The manual snapshot at 19:10:48 recorded only the observed values `sim_id=353840093550149646`, `name=ヨシキ アイバ`, `mood=14637`, and `needs=unavailable`. Explicit disconnect was logged at 19:11:14. These results establish the single-shot path and identify recurring alarm setup and needs discovery as the two observed mismatches. They do not establish automatic polling, rendered panel appearance, or Phase 4/6 completion.
+- Static EA source evidence in `decompile/outputs/ea-verification-20261225/simulation/converted/`: `date_and_time.py:307` declares `create_time_span(days=0, hours=0, minutes=0)`; `alarms.py:23` declares `add_alarm_real_time(owner, time_span, callback, repeating=False, use_sleep_time=True, cross_zone=False)`; and `zone.py:259` calls it with `clock.interval_in_real_seconds(1)`, `repeating=True`, and `use_sleep_time=False`. No EA source was imported or run.
+- v8 candidate uses the real-time game clock interval and `add_alarm_real_time`, with `cross_zone=True` so a zone transition does not itself stop periodic identity sampling; its callback continues to resolve the current service/active Sim. The owned fixture has the same API signatures and rejects the old seconds keyword by construction. This is a static choice, not proof of teardown/load behavior in game.
+- Snapshot reading prefers `sim_info.commodity_tracker.get_all_commodities()` and falls back to the Sim's tracker or the prior `get_all()` shape. It only reads already-present matching statistics, and emits no synthetic values. A failed no-active-Sim send is retried instead of being cached as delivered. Generation changes still force a replay after connection/reconnection and identity/pause changes.
+- v8 fixtures cover exact clock/alarm signatures, cancellation, read-only `get_all_commodities()` needs, no-active send retry, reconnect, zone changes, and existing tracker behavior. See test command and artifact hash in the v8 handoff. No game, Mods folder, save, browser, or external panel was operated for this candidate. Parent-run v8 game checks remain pending.
+
+
+## Parent-confirmed v9 live run and v10 candidate (2026-12-25)
+
+- Parent reports v9 loaded and registered at 19:30:36, authenticated at 19:32:46, and scheduled `tracking_alarm_scheduled handle=available repeating=True cross_zone=True`. Automatic snapshot arrived at 19:32:48 without manual snapshot invocation. The observed Sim identity and all six needs were present; the external server logged `active_sim_snapshot_received`.
+- During ordinary unpaused gameplay, five automatic samples arrived from 19:33:06 through 19:33:14 at two-second intervals. Hygiene changed from 80.43 to 94.77 while other needs naturally decreased. The parent could pause again normally. Parent and WebView diagnostic evidence separately report `sim_rendered sim=ヨシキ アイバ mood=14637 needs_count=6`; no human visual inspection was performed.
+- A world-management transition at about 19:34 left TCP established but did not produce a no-active-Sim event or new snapshot; WebView kept showing the old Sim. Reloading the original household and advancing time also produced no snapshot. Explicit disconnect at 19:36:02 logged tracking stop; the WebView logged disconnected at 19:36:03. This demonstrates that `cross_zone=True` alone did not preserve the sampler through this transition.
+- Static local source review: `simulation/converted/clock.py` declares `ClockSpeedMode.PAUSED = 0`, `NORMAL = 1`, and `GameClockService.clock_speed` as an `@property`; `zone.py` provides `on_teardown`, `on_loading_screen_animation_finished`, `_set_zone_state`, `register_callback`, and `ZoneState.RUNNING/SHUTDOWN_STARTED`. EA code remained read-only and was not imported or executed.
+- v10 reads `clock_speed` and compares it with PAUSED; wraps the existing `Zone.on_teardown` and `Zone.on_loading_screen_animation_finished` methods with idempotent main-thread hooks; sends an empty active-Sim event before teardown; cancels/rearms the recurring alarm after loading; and sends each 2-second sample as a heartbeat. The external state expires and hides Sim data after 6 seconds without an event while retaining the transport's connected status. No worker thread calls game APIs.
+- v10-r1 tests: 26 fixture/unit tests passed. These cover clock property, periodic heartbeat, teardown invalidation, alarm rearm with the expected alarm signature, reconnect replay, external TTL, and DOM rendering. This is owned-fixture evidence, not live game confirmation.
+- The v10 archive is built independently and does not overwrite v9. Phase 6 HUD click-through remains unverified; Phase 7 has no game-state write path, and `OperationGate` remains mock-only.
+
+
+- Final v10-r1 archive SHA256: 005587E23638BCF09EAB930BF9EADC039B2AF465F483DEA56BBAF2BB892835AF. All 9 members have Python magic 420d0d0a; per-member SHA256 values are in [`V10_ARCHIVE_MANIFEST.txt`](V10_ARCHIVE_MANIFEST.txt). The first v10 build was preserved unchanged as dist/Sims4Overlay-phase3-6-v10.ts4script; v10-r1 contains the final hook error isolation and wrapper-order fixture.
+
+## v11 Phase 7–8 candidate (2026-12-25)
+
+- Added an opt-in `set_hunger` request path. The panel test-control section starts disabled; it requires an explicit checkbox and submit action. Game mutations additionally require the Live Mode command `sims4_overlay.arm_test_control`. Arm scope is the current active Sim, zone, and generation; lifecycle changes, disconnect, and stale target disarm it. `sims4_overlay.disarm_test_control` explicitly turns it off.
+- Requests have a unique ID, five-second age bound, exact target identity/generation, one-action whitelist, bounded 16-entry handoff queue, 1024-ID dedupe, and correlated ACK/error. The network worker handles bytes only; the recurring game-thread alarm validates the live Sim and exact existing hunger stat, checks its `min_value`/`max_value`, calls its `set_value`, and replies.
+- API evidence came from read-only text inspection of local EA decompile output: `statistics/base_statistic.py` `set_value`, `statistics/continuous_statistic.py` live value update/range properties, and `statistics/commodity.py` `set_value` effects. No universal hunger range is assumed. No EA code was imported or executed.
+- Final archive SHA256 is `72C5C5948BDF18DC540719F02BD9ED8956A1CE91584607EFEF5468330BA066F7`; all nine members are `.pyc` with magic `420d0d0a`; per-member hashes are in [`V11_ARCHIVE_MANIFEST.txt`](V11_ARCHIVE_MANIFEST.txt).
+- `.venv37` fixture suite result: **30 tests passed**. Coverage includes fake setter execution, localhost authenticated request/ACK correlation, target/zone/generation rejection, expiry, duplicate request ID, unknown action, NaN, out-of-range value, missing stat, and prior transport/lifecycle/UI behavior. No game or EA code was used for the synthetic setter checks.
+- This is not live Phase 7 evidence. No hunger mutation was performed, v11 was not installed, and no game/save/profile/Mods directory was touched. Parent-confirmed v10 observations remain separate historical evidence and do not verify v11.
+- Build/verify commands, runbook, limitations and rollback instructions are in [`PHASE7_8_V11_HANDOFF.md`](PHASE7_8_V11_HANDOFF.md). Remaining blockers: separate approval before any actual in-game mutation; root-run v11 install/load and authenticated pairing; live operation/ACK and rollback; prior Phase 4/6 visual checks and remaining Phase 5 household/shutdown checks.
+
+
+## Later root-observed live verification
+
+The v10-r1 and v11 actual test-save runtime checks, independent 30/30 rerun, and remaining limitations superseding earlier unverified statements are recorded in [V11_RUNTIME_VALIDATION_20261225.md](V11_RUNTIME_VALIDATION_20261225.md).

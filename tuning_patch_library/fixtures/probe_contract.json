@@ -1,0 +1,11 @@
+{
+  "fixture_kind": "synthetic_only",
+  "manager_type": "BUFF",
+  "entries": [
+    {"instance_id": "1001", "shape": "class", "name": "FixtureBuffA"},
+    {"instance_id": "1002", "shape": "blueprint", "name": "FixtureBuffB"},
+    {"instance_id": "1003", "shape": "class", "name": "FixtureBuffC"},
+    {"instance_id": "1004", "shape": "class", "name": "FixtureBuffD"}
+  ],
+  "expected": {"count": 4, "sample_limit": 3, "sampled": 3, "mutation_available": false}
+}

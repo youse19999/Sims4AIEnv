@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<I c="Buff" i="buff" m="buffs.buff" n="z_merumeru_ipc_probe_buff_20261225" s="15419253428443349923">
+  <T n="buff_name">0x0595B5A9</T>
+  <T n="buff_description">0x4209FD00</T>
+  <T n="default_buff_reason">0x4209FD00</T>
+  <T n="icon">2f7d0004:00000000:83a3738c13bf28fb</T>
+  <T n="mood_type">14640</T>
+  <T n="mood_weight">2</T>
+  <T n="visible">True</T>
+  <T n="show_timeout">False</T>
+</I>

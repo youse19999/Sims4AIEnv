@@ -1,0 +1,15 @@
+{
+  "format": "sims4-tuning-patch-library",
+  "version": 1,
+  "patches": [{
+    "id": "fixture.speed-cap",
+    "target": {"manager": "interaction", "tuning_type": "INTERACTION", "tuning_id": "0x00000000000000A1"},
+    "field_path": ["duration"],
+    "operation": "replace",
+    "expected": {"type": "integer", "value": 30},
+    "value": {"type": "integer", "value": 45},
+    "provenance": {"author": "owned fixture", "source": "synthetic example", "created": "2026-01-01"},
+    "compatibility": {"library": ">=2.0", "game": "unknown"},
+    "dependencies": []
+  }]
+}

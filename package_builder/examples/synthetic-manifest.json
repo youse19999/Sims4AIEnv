@@ -1,0 +1,32 @@
+{
+  "output": "build/package_builder-fixture.package",
+  "resources": [
+    {
+      "kind": "xml",
+      "type": "0x6017E896",
+      "group": "0x00000000",
+      "instance": "0x0000000000000007",
+      "xml": "<I c=\"buff\" m=\"BuffTuning\" n=\"fixture_buff\" s=\"7\" />"
+    },
+    {
+      "kind": "stbl",
+      "group": "0x00000000",
+      "instance": "0x0000000000000077",
+      "locale": "JPN_JP",
+      "entries": [
+        { "key": "0x1234", "value": "日本語の合成テスト" },
+        { "key": "0x1235", "value": "説明文の合成テスト" }
+      ]
+    },
+    {
+      "kind": "stbl",
+      "group": "0x00000000",
+      "instance": "0x0000000000000078",
+      "locale": "ENG_US",
+      "entries": [
+        { "key": "0x1234", "value": "Synthetic test buff" },
+        { "key": "0x1235", "value": "Synthetic test description" }
+      ]
+    }
+  ]
+}

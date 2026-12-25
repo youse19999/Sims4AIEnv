@@ -8,6 +8,7 @@ Build a practical Sims 4 Python 3.7 `.ts4script` workspace and static decompiler
 
 - `src/`: user-authored mod Python only. Keep game reference code, virtual environments, and diagnostics out of packages.
 - `tools/s4env.py`: local build and static decompile entry point. `tools/unpyc3_all_phase.py`: pinned local candidate decompiler.
+- `tools/package_builder.py`: Python 3.7.5 standard-library bridge to the independent `package_builder` .NET CLI. Pass `--workspace-root`; provide `--studio-dll` or `S4STUDIO_DLL`. It invokes `dotnet` with an argv list and rejects output destinations outside the workspace. See `package_builder/README.md`.
 - `dist/`: built `.ts4script` deliverables. `build/`: temporary build artifacts.
 - `decompile/outputs/`: local static conversion outputs, with converted files and failure logs separated.
 - `references/`: notes/configuration pointing to local game archives; do not copy game sources here.
@@ -19,6 +20,7 @@ Build a practical Sims 4 Python 3.7 `.ts4script` workspace and static decompiler
 - Compile user-authored `.py` with Python 3.7 and package `.pyc` under `Scripts/` in `.ts4script` ZIP format.
 - Package only files from `src/`; never include venv contents, game references, decompile outputs, or diagnostics.
 - Do not overwrite an existing deliverable silently. Keep paths inside the workspace and preserve existing artifacts.
+- Package Builder outputs default to manifest-declared workspace `dist/` paths; never default to the game's Mods folder. Keep `package_builder/bin/` and `obj/` ignored. S4Studio DLLs and EA/generated artifacts must not be tracked.
 
 ## Static decompile
 

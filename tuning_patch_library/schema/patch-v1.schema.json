@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sims4-tuning-patch-library:patch-v1",
+  "title": "Sims 4 Tuning Patch Library document",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "patches"],
+  "properties": {
+    "format": {"const": "sims4-tuning-patch-library"},
+    "version": {"const": 1},
+    "patches": {"type": "array", "minItems": 1, "maxItems": 128, "items": {"$ref": "#/$defs/patch"}}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "resourceId": {"type": "string", "pattern": "^(0x)?[0-9A-Fa-f]{1,16}$"},
+    "typedValue": {
+      "oneOf": [
+        {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"const": "null"}, "value": {"type": "null"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"const": "boolean"}, "value": {"type": "boolean"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"const": "integer"}, "value": {"type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"const": "number"}, "value": {"type": "number"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"const": "string"}, "value": {"type": "string", "maxLength": 4096}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"const": "array"}, "value": {"type": "array", "maxItems": 256, "items": {"type": ["null", "boolean", "integer", "number", "string"]}}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {"type": {"const": "reference"}, "value": {"type": "object", "additionalProperties": false, "required": ["manager", "tuning_type", "tuning_id"], "properties": {"manager": {"$ref": "#/$defs/identifier"}, "tuning_type": {"$ref": "#/$defs/identifier"}, "tuning_id": {"$ref": "#/$defs/resourceId"}}}}}
+      ]
+    },
+    "patch": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "target", "field_path", "operation", "expected", "value", "provenance", "compatibility"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "target": {
+          "type": "object", "additionalProperties": false, "required": ["manager", "tuning_type", "tuning_id"],
+          "properties": {"manager": {"$ref": "#/$defs/identifier"}, "tuning_type": {"$ref": "#/$defs/identifier"}, "tuning_id": {"$ref": "#/$defs/resourceId"}}
+        },
+        "field_path": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"}},
+        "operation": {"const": "replace"},
+        "expected": {"$ref": "#/$defs/typedValue"},
+        "value": {"$ref": "#/$defs/typedValue"},
+        "provenance": {"type": "object", "additionalProperties": false, "required": ["author", "source", "created"], "properties": {"author": {"type": "string", "maxLength": 4096}, "source": {"type": "string", "maxLength": 4096}, "created": {"type": "string", "maxLength": 4096}}},
+        "compatibility": {"type": "object", "additionalProperties": false, "required": ["library", "game"], "properties": {"library": {"type": "string", "maxLength": 128}, "game": {"type": "string", "maxLength": 128}}},
+        "dependencies": {"type": "array", "maxItems": 128, "items": {"type": "object", "additionalProperties": false, "required": ["patch_id", "minimum_version"], "properties": {"patch_id": {"$ref": "#/$defs/identifier"}, "minimum_version": {"type": "string", "maxLength": 128}}}}
+      }
+    }
+  }
+}

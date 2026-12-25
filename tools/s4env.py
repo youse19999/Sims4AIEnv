@@ -31,19 +31,28 @@ def main():
     sub = ap.add_subparsers(dest='command')
     b = sub.add_parser('build', help='compile src/*.py to .pyc and package a .ts4script')
     b.add_argument('-o', '--output', default=os.path.join(ROOT, 'dist', 'SampleMod.ts4script'))
+    b.add_argument('--layout', choices=('root', 'scripts'), default='root',
+                   help='archive path for compiled modules (default: root)')
+    b.add_argument('--exclude', action='append', default=[],
+                   help='exclude a source-relative .py path; may be repeated')
+    v = sub.add_parser('verify', help='inspect archive paths and Python bytecode magic')
+    v.add_argument('archive')
     d = sub.add_parser('decompile', help='statically decompile a .pyc or .ts4script/.zip archive')
     d.add_argument('input')
     d.add_argument('-o', '--output', required=True, help='new output directory; must not already exist')
     args = ap.parse_args()
     if args.command == 'build':
-        return build(args.output)
+        return build(args.output, args.layout, args.exclude)
     if args.command == 'decompile':
         return decompile(args.input, args.output)
+    if args.command == 'verify':
+        return verify_archive(args.archive)
     ap.print_help()
     return 2
 
-def build(output):
+def build(output, layout='root', exclude=()):
     src = os.path.join(ROOT, 'src')
+    excluded = set(x.replace('\\', '/').casefold() for x in exclude)
     files = []
     for current, dirs, names in os.walk(src):
         dirs[:] = sorted(x for x in dirs if x not in ('.venv37', '__pycache__'))
@@ -51,7 +60,10 @@ def build(output):
             if name.endswith('.py'):
                 full = os.path.join(current, name)
                 rel = os.path.relpath(full, src).replace(os.sep, '/')
-                files.append((full, 'Scripts/' + rel[:-3] + '.pyc'))
+                if rel.casefold() in excluded:
+                    continue
+                prefix = 'Scripts/' if layout == 'scripts' else ''
+                files.append((full, prefix + rel[:-3] + '.pyc'))
     if not files:
         print('No Python source files found under src.', file=sys.stderr)
         return 2
@@ -74,6 +86,41 @@ def build(output):
             zf.writestr(arcname, pyc)
             print('compiled ' + arcname)
     print('created ' + out)
+    return 0
+
+def verify_archive(archive):
+    """Verify safe member names and bytecode magic without loading bytecode."""
+    path = os.path.abspath(archive)
+    if not os.path.isfile(path) or not path.lower().endswith(('.zip', '.ts4script')):
+        print('Input must be an existing .zip or .ts4script archive.', file=sys.stderr)
+        return 2
+    seen = set()
+    pycs = []
+    with zipfile.ZipFile(path, 'r') as zf:
+        for info in zf.infolist():
+            name = info.filename
+            key = normalized_archive_name(name)
+            parts = name.replace('\\', '/').split('/')
+            if (name.startswith(('/', '\\')) or (len(name) > 1 and name[1] == ':')
+                    or any(part == '..' for part in parts)):
+                raise ValueError('unsafe archive path: ' + name)
+            if key in seen:
+                raise ValueError('archive member path collision: ' + name)
+            seen.add(key)
+            if name.lower().endswith('.pyc'):
+                raw = zf.read(info)
+                if len(raw) < 16 or raw[:4] != importlib.util.MAGIC_NUMBER:
+                    print('BAD_MAGIC %s: got %s expected %s' %
+                          (name, raw[:4].hex(), importlib.util.MAGIC_NUMBER.hex()))
+                    return 1
+                pycs.append(name)
+    if not pycs:
+        print('No .pyc members found.', file=sys.stderr)
+        return 1
+    print('OK archive=%s pyc_members=%d magic=%s' %
+          (path, len(pycs), importlib.util.MAGIC_NUMBER.hex()))
+    for name in pycs:
+        print('PYc ' + name)
     return 0
 
 def decompile(input_path, output):

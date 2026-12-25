@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sims 4 External Panel</title><link rel="stylesheet" href="style.css"></head>
+<body><main><header><strong>Sims 4</strong><span id="connection">Disconnected</span></header>
+<nav aria-label="Panel controls"><button id="follow" type="button">Follow game</button><button id="interactive" type="button">Input: interactive</button><button id="topmost" type="button">Topmost</button><button id="minimize" type="button">Minimize</button><button id="restore" type="button">Restore</button></nav>
+<form id="geometry"><label for="gx">Panel placement and size</label><input id="gx" type="number" placeholder="x"><input id="gy" type="number" placeholder="y"><input id="gw" type="number" value="400" aria-label="width"><input id="gh" type="number" value="300" aria-label="height"><button type="submit">Apply</button></form>
+<section><label>Active Sim</label><h1 id="sim-name">No game data</h1><p id="mood">Connect the game mod to view live state.</p><p id="needs">Needs unavailable</p></section>
+<section aria-label="Opt-in test control"><label><input id="test-enable" type="checkbox"> Enable test control UI (game-side arm still required)</label>
+<form id="hunger-form"><label for="hunger-value">Set active Sim hunger</label><input id="hunger-value" type="number" step="any" placeholder="Enter a value" required disabled><button id="hunger-submit" type="submit" disabled>Send set hunger request</button></form><p id="operation-status" aria-live="polite">Test controls disabled.</p></section>
+<footer>Telemetry is read-only until the opt-in test control is enabled.</footer></main><script src="app.js"></script></body></html>

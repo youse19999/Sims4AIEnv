@@ -1,0 +1,14 @@
+{
+  "format": "sims4-tuning-patch-library",
+  "version": 1,
+  "patches": [{
+    "id": "fixture.reference",
+    "target": {"manager": "interaction", "tuning_type": "INTERACTION", "tuning_id": "00000000000000A2"},
+    "field_path": ["linked_stat"],
+    "operation": "replace",
+    "expected": {"type": "reference", "value": {"manager": "statistic", "tuning_type": "STATISTIC", "tuning_id": "00000000000000B1"}},
+    "value": {"type": "reference", "value": {"manager": "statistic", "tuning_type": "STATISTIC", "tuning_id": "00000000000000B2"}},
+    "provenance": {"author": "owned fixture", "source": "synthetic example", "created": "2026-01-01"},
+    "compatibility": {"library": ">=2.0", "game": "unknown"}
+  }]
+}
